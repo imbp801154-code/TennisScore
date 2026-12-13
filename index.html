@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>테니스 스코어</title>
 <style>
-:root{color-scheme:dark;--bg:#000;--court:#2557a3;--court-hi:#3570c9;--ball:#dcf53b;--ink:#fff;--dim:#9db3d6;--red:#ff5a5f;--chip:#1c2a44;
+:root{color-scheme:dark;--bg:#000;--court:#2557a3;--court-hi:#3570c9;--ball:#dcf53b;--ink:#fff;--dim:#9db3d6;--red:#ff5a5f;--chip:#1c2a44;--opp:#e8c21a;--opp-hi:#ffd84a;--opp-ink:#000;--opp-dim:rgba(0,0,0,.6);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000}}
 :root[data-theme="dark"]{--bg:#000}
@@ -56,6 +56,19 @@ body{display:grid;place-items:center}
 .pad:first-child{margin-right:3px}
 .who>*{margin:0 .2em}
 .ov>*{margin:.4em 0}
+
+/* 상대 색 */
+.pad[data-i="1"]{background:var(--opp);color:var(--opp-ink)}
+.pad[data-i="1"]:active{background:var(--opp-hi)}
+.pad[data-i="1"] .who{color:var(--opp-dim)}
+.pad[data-i="1"] .srv{background:var(--opp-ink)}
+#srv0{background:var(--court)}
+#srv1{background:var(--opp);color:var(--opp-ink)}
+.hud{text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.tag{text-shadow:none}
+.colors{display:flex;align-items:center;justify-content:center;flex-shrink:0;margin:1% 0 2%;font-size:calc(var(--s)*.038);color:var(--dim)}
+.dot{width:calc(var(--s)*.075);height:calc(var(--s)*.075);margin-left:calc(var(--s)*.018);border-radius:50%;border:1px solid #555;padding:0;cursor:pointer;flex-shrink:0}
+.dot.on{border:3px solid #fff}
 </style>
 </head>
 <body>
@@ -63,6 +76,7 @@ body{display:grid;place-items:center}
   <section class="view on" id="home">
     <div class="date num" id="today"></div>
     <button class="btn" id="newBtn"><span class="plus">+</span>새 경기</button>
+    <div class="colors" id="colors">상대 색</div>
     <div class="list" id="list"></div>
   </section>
   <section class="view play" id="play">
@@ -103,6 +117,19 @@ function scoreText(m){
   if(m.st.g[0]||m.st.g[1]||m.st.p[0]||m.st.p[1]||!s.length)s.push(m.st.g[0]+'-'+m.st.g[1]);
   return s.join(' ');
 }
+// 상대 색: [기본, 눌렀을 때, 글자, 흐린 글자]
+const OPP=[['#e8c21a','#ffd84a','#000','rgba(0,0,0,.6)'],['#d9531e','#f2703a','#fff','rgba(255,255,255,.8)'],['#c62f3a','#e5505a','#fff','rgba(255,255,255,.8)'],['#2e9e4f','#4cbf6e','#fff','rgba(255,255,255,.8)'],['#7b4fc9','#9a72e0','#fff','rgba(255,255,255,.8)']];
+let opp=0;
+try{opp=+localStorage.getItem('tennis-opp')||0}catch(e){}
+if(!OPP[opp])opp=0;
+function setOpp(i){
+  opp=i;
+  ['--opp','--opp-hi','--opp-ink','--opp-dim'].forEach((k,n)=>document.documentElement.style.setProperty(k,OPP[i][n]));
+  document.querySelectorAll('.dot').forEach((d,n)=>d.classList.toggle('on',n===i));
+  try{localStorage.setItem('tennis-opp',i)}catch(e){}
+}
+OPP.forEach((c,i)=>{const d=document.createElement('button');d.className='dot';d.style.background=c[0];d.setAttribute('aria-label','상대 색 '+(i+1));d.onclick=()=>setOpp(i);$('colors').appendChild(d)});
+setOpp(opp);
 function renderHome(){
   $('today').textContent=fmtDate(new Date());
   const L=$('list');L.innerHTML='';
