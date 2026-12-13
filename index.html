@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>테니스 스코어</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--court:#2557a3;--court-hi:#3570c9;--ball:#dcf53b;--ink:#fff;--dim:#9db3d6;--red:#ff5a5f;--chip:#1c2a44;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000}}
+:root[data-theme="dark"]{--bg:#000}
+*{box-sizing:inherit;margin:0;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Roboto,"Noto Sans CJK KR",sans-serif;overflow:hidden}
+body{display:grid;place-items:center}
+.face{--s:100vmin;width:var(--s);height:var(--s);border-radius:50%;position:relative;overflow:hidden}
+.view{position:absolute;top:0;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;padding:9% 7% 8%;gap:2.5%}
+.view.on{display:flex}
+.num{font-family:"Arial Narrow",Roboto,sans-serif;font-weight:800;line-height:1}
+.date{font-size:calc(var(--s)*.11);margin-top:3%}
+.btn{border:0;border-radius:99px;background:var(--chip);color:var(--ink);font:700 calc(var(--s)*.05) Roboto,"Noto Sans CJK KR",sans-serif;padding:.45em 1em;cursor:pointer;display:inline-flex;align-items:center;gap:.4em}
+.btn:focus-visible,.pad:focus-visible,.item:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.plus{width:1.4em;height:1.4em;border-radius:50%;background:var(--ball);color:#000;display:grid;place-items:center;font-size:1.1em;line-height:1}
+.list{flex:1;width:84%;overflow-y:auto;display:flex;flex-direction:column;gap:3%;padding-bottom:12%;scrollbar-width:none}
+.list::-webkit-scrollbar{display:none}
+.empty{color:var(--dim);font-size:calc(var(--s)*.05);text-align:center;margin-top:4%}
+.item{border:0;background:var(--chip);color:var(--ink);border-radius:14px;padding:.5em .8em;display:flex;justify-content:space-between;align-items:center;font-size:calc(var(--s)*.05);cursor:pointer;flex-shrink:0}
+.item small{color:var(--dim);font-size:.8em}
+.item b{font-family:"Arial Narrow",Roboto,sans-serif;font-size:1.25em}
+.item .live{color:var(--ball)}
+.play{padding:0!important}
+.hud{position:absolute;top:7%;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:.25em;pointer-events:none;z-index:2}
+.sets{font-size:calc(var(--s)*.045);color:var(--dim);height:1.1em}
+.games{font-size:calc(var(--s)*.11)}
+.tag{font-size:calc(var(--s)*.04);font-weight:700;color:#000;background:var(--ball);border-radius:99px;padding:.1em .8em;visibility:hidden}
+.tag.on{visibility:visible}
+.pads{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;gap:3px}
+.pad{flex:1;border:0;background:var(--court);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2%;padding-top:14%;position:relative;cursor:pointer;transition:background .15s}
+.pad:active{background:var(--court-hi)}
+.pad[data-i="0"]{padding-left:8%}.pad[data-i="1"]{padding-right:8%}
+.who{font-size:calc(var(--s)*.05);font-weight:700;color:var(--dim);display:flex;align-items:center;gap:.35em}
+.pt{font-size:calc(var(--s)*.22)}
+.srv{width:calc(var(--s)*.035);height:calc(var(--s)*.035);border-radius:50%;background:var(--ball);visibility:hidden}
+.srv.on{visibility:visible}
+.undo{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);z-index:3;width:calc(var(--s)*.13);height:calc(var(--s)*.13);border-radius:50%;border:2px solid var(--bg);background:var(--chip);color:var(--red);font-size:calc(var(--s)*.06);display:grid;place-items:center;cursor:pointer;padding:0}
+.row{display:flex;gap:4%;width:76%;justify-content:center}
+.big{font-size:calc(var(--s)*.07);padding:.5em 1.1em}
+.ov{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:5%;text-align:center;padding:15%}
+.ov.on{display:flex}
+.ov p{font-size:calc(var(--s)*.06);font-weight:700}
+@media (prefers-reduced-motion:reduce){.pad{transition:none}}
+
+/* 구형 브라우저용 보정 (gap 미지원 대비) */
+.hud>*{margin:.12em 0}
+.row .btn{margin:0 .2em}
+.list>.item{margin-bottom:.5em}
+.pad:first-child{margin-right:3px}
+.who>*{margin:0 .2em}
+.ov>*{margin:.4em 0}
+</style>
+</head>
+<body>
+<main class="face">
+  <section class="view on" id="home">
+    <div class="date num" id="today"></div>
+    <button class="btn" id="newBtn"><span class="plus">+</span>새 경기</button>
+    <div class="list" id="list"></div>
+  </section>
+  <section class="view play" id="play">
+    <div class="pads">
+      <button class="pad" data-i="0" aria-label="나 득점"><span class="who"><span class="srv" id="s0"></span>나</span><span class="pt num" id="p0">0</span></button>
+      <button class="pad" data-i="1" aria-label="상대 득점"><span class="who">상대<span class="srv" id="s1"></span></span><span class="pt num" id="p1">0</span></button>
+    </div>
+    <div class="hud"><div class="sets num" id="sets"></div><div class="games num" id="games">0 - 0</div><div class="tag" id="tag">결정 포인트</div></div>
+    <button class="undo" id="undo" aria-label="되돌리기">↶</button>
+  </section>
+  <div class="ov" id="srvOv">
+    <p>첫 서브는 누구?</p>
+    <div class="row"><button class="btn big" id="srv0">나</button><button class="btn big" id="srv1">상대</button></div>
+  </div>
+  <div class="ov" id="ov">
+    <p id="ovText">이 경기를 삭제할까요?</p>
+    <div class="row">
+      <button class="btn" id="no">취소</button>
+      <button class="btn" id="yes" style="color:var(--red)">삭제</button>
+    </div>
+  </div>
+</main>
+<script>
+const KEY='tennis-noad-v2', PTS=['0','15','30','40'];
+const fresh=()=>({g:[0,0],p:[0,0],sets:[],tb:false,srv:0,tbs:0});
+let matches=[], cur=null, st=null, hist=[], delId=null;
+try{matches=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){matches=[]}
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+function fmtDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function save(){
+  if(cur){cur.st=st;cur.hist=hist.slice(-200);cur.upd=Date.now()}
+  try{localStorage.setItem(KEY,JSON.stringify(matches))}catch(e){}
+}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function scoreText(m){
+  const s=m.st.sets.map(x=>x[0]+'-'+x[1]);
+  if(m.st.g[0]||m.st.g[1]||m.st.p[0]||m.st.p[1]||!s.length)s.push(m.st.g[0]+'-'+m.st.g[1]);
+  return s.join(' ');
+}
+function renderHome(){
+  $('today').textContent=fmtDate(new Date());
+  const L=$('list');L.innerHTML='';
+  if(!matches.length){L.innerHTML='<div class="empty">저장된 경기가 없어요</div>';return}
+  [...matches].sort((a,b)=>b.t-a.t).forEach(m=>{
+    const d=new Date(m.t),b=document.createElement('button');
+    b.className='item';
+    const live=!m.st.sets.length||m.st.g[0]||m.st.g[1]||m.st.p[0]||m.st.p[1];
+    b.innerHTML='<small>'+pad(d.getMonth()+1)+'.'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+'</small><b class="'+(live?'live':'')+'">'+scoreText(m)+'</b>';
+    b.onclick=()=>open(m);
+    let tm;b.onpointerdown=()=>{tm=setTimeout(()=>{delId=m.id;$('ov').classList.add('on');buzz(40)},700)};
+    b.onpointerup=b.onpointerleave=()=>clearTimeout(tm);
+    L.appendChild(b);
+  });
+}
+function show(v){if(v==='play'&&location.hash!=='#play')location.hash='play';$('home').classList.toggle('on',v==='home');$('play').classList.toggle('on',v==='play')}
+function open(m){cur=m;st=m.st;hist=m.hist||[];renderPlay();show('play')}
+function endSet(){st.sets.push([...st.g]);st.g=[0,0]}
+function winGame(i){
+  st.g[i]++;st.p=[0,0];
+  if(st.tb){st.tb=false;st.srv=1-st.tbs;endSet();buzz([60,40,60]);return}
+  st.srv=1-st.srv;
+  const a=st.g[i],b=st.g[1-i];
+  if(a===6&&b<=4){endSet();buzz([60,40,60])}
+  else if(st.g[0]===5&&st.g[1]===5){st.tb=true;st.tbs=st.srv;buzz(80)}  // 5-5 타이브레이크
+  else buzz(60);
+}
+function point(i){
+  hist.push(JSON.stringify(st));
+  st.p[i]++;
+  if(st.tb){if(st.p[i]>=7&&st.p[i]-st.p[1-i]>=2)winGame(i);else{const n=st.p[0]+st.p[1];st.srv=(st.tbs+Math.floor((n+1)/2))%2;buzz(25)}}
+  else if(st.p[i]>=4)winGame(i); // 노애드
+  else buzz(25);
+  renderPlay();save();
+}
+function renderPlay(){
+  $('sets').textContent=st.sets.map(s=>s[0]+'-'+s[1]).join('   ');
+  $('games').textContent=st.g[0]+' - '+st.g[1];
+  for(const i of [0,1]){$('p'+i).textContent=st.tb?st.p[i]:PTS[st.p[i]];$('s'+i).classList.toggle('on',st.srv===i)}
+  const deciding=!st.tb&&st.p[0]===3&&st.p[1]===3;
+  $('tag').textContent=st.tb?'타이브레이크':'결정 포인트';
+  $('tag').classList.toggle('on',st.tb||deciding);
+  $('undo').style.opacity=hist.length?1:.4;
+}
+document.querySelectorAll('.pad').forEach(b=>{let tm,lp=false;
+  b.addEventListener('pointerdown',()=>{lp=false;tm=setTimeout(()=>{lp=true;if(!st.tb){st.srv=+b.dataset.i;renderPlay();save();buzz(50)}},700)});
+  ['pointerup','pointerleave','pointercancel'].forEach(e=>b.addEventListener(e,()=>clearTimeout(tm)));
+  b.addEventListener('click',()=>{if(lp)return;point(+b.dataset.i)})});
+$('undo').onclick=()=>{if(!hist.length)return;Object.assign(st,JSON.parse(hist.pop()));buzz(15);renderPlay();save()};
+addEventListener('hashchange',()=>{if(location.hash!=='#play'){save();cur=null;$('srvOv').classList.remove('on');renderHome();show('home')}});
+if(location.hash==='#play')history.replaceState(null,'',location.pathname+location.search);
+function setSrv(i){st.srv=i;$('srvOv').classList.remove('on');renderPlay();save()}
+$('srv0').onclick=()=>setSrv(0);$('srv1').onclick=()=>setSrv(1);
+
+$('newBtn').onclick=()=>{const m={id:Date.now().toString(36),t:Date.now(),st:fresh(),hist:[]};matches.push(m);save();open(m);$('srvOv').classList.add('on')};
+$('no').onclick=()=>$('ov').classList.remove('on');
+$('yes').onclick=()=>{matches=matches.filter(m=>m.id!==delId);save();$('ov').classList.remove('on');renderHome()};
+renderHome();
+</script>
+</body>
+</html>
